@@ -1,6 +1,27 @@
-# Grounded Drug-Label QA: Citations and Refusals
+<!-- header:start -->
+<div align="center">
+
+<img src=".github/assets/banner.png" alt="Drug-label answers that cite or refuse Question answering over 200 FDA drug labels with a local LLM, tested on when to answer or refuse." width="100%">
+
+<br>
 
 [![CI](https://github.com/ChetanYarlagadda/drug-label-rag-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/ChetanYarlagadda/drug-label-rag-guardrails/actions/workflows/ci.yml)
+![LLM: qwen3:4b via Ollama](https://img.shields.io/badge/LLM-qwen3%3A4b_via_Ollama-1b1b1f?style=flat-square)
+![retrieval: BM25 + BGE + rerank](https://img.shields.io/badge/retrieval-BM25_%2B_BGE_%2B_rerank-1b1b1f?style=flat-square)
+![data: openFDA labels](https://img.shields.io/badge/data-openFDA_labels-1b1b1f?style=flat-square)
+![API: FastAPI](https://img.shields.io/badge/API-FastAPI-1b1b1f?style=flat-square)
+[![license: MIT](https://img.shields.io/badge/license-MIT-1b1b1f?style=flat-square)](LICENSE)
+
+**[Key findings](#key-findings)** · **[Results](#results)** · **[Method](#method)** · **[Reproduce](#reproduce)**
+
+</div>
+<!-- header:end -->
+
+## What this is
+
+Ask a question about a prescription drug and this system looks up the answer in the official FDA label, quotes the passage it used, and says "the label does not say" when the label has no answer. It runs on a laptop.
+
+It is tested on 80 questions, half of which it should refuse. With label excerpts the small model gets **38 of 40 answers right, against 8 of 20 from memory**, and with rule-based checks it **refuses 39 of 40** questions it should. Not medical advice.
 
 **Can a small local LLM answer questions from FDA drug labels with correct citations, and refuse when the labels do
 not support an answer?** This project builds a retrieval-augmented QA system over 200 openFDA prescription labels
@@ -339,3 +360,9 @@ tests/            pytest suite on synthetic labels: chunking and section de-dupl
 
 MIT; see [LICENSE](LICENSE). openFDA data are public domain (CC0 1.0); models keep their own licenses (qwen3
 Apache-2.0, bge-small-en-v1.5 MIT, gte-reranker-modernbert-base Apache-2.0). Not medical advice.
+
+---
+
+<div align="center">
+<sub>Built by <a href="https://chetansaiyarlagadda.com">Chetan Sai Yarlagadda</a> · <a href="https://github.com/ChetanYarlagadda">more projects</a></sub>
+</div>
