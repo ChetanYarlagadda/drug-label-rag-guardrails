@@ -76,6 +76,19 @@ def test_number_guard_sees_numbers_in_square_brackets(chunks):
     assert unsupported_numbers("Use (150 - age) x weight / 72.", "How is CrCl estimated?", [label]) == ["150"]
 
 
+def test_number_guard_checks_numbers_before_a_closing_parenthesis():
+    """Only "(1) ... (2) ..." and "1) ... 2) ..." are list markers; "(range 18 to 36)" states a value."""
+    label = "The half-life is 24 hours (range 18 to 30)."
+    q = "What is the half-life?"
+    assert unsupported_numbers("It is 24 hours (range 18 to 30).", q, [label]) == []
+    assert unsupported_numbers("It is 24 hours (range 18 to 36).", q, [label]) == ["36"]
+    assert unsupported_numbers("It is about a day (24), at most (40).", q, [label]) == ["40"]
+    for listed in ("(1) 24 hours, (2) 18 (adults), (3) 30.", "1) 24 hours (18 to 30) 2) longer in adults 3) unknown.",
+                   "Young: 1) 24 2) 18. Old: 1) 30 2) unknown."):
+        assert unsupported_numbers(listed, q, [label]) == []
+    assert unsupported_numbers("1) 24 hours (18 to 36) 2) unknown.", q, [label]) == ["36"]
+
+
 def test_generate_uses_cache(tmp_path, chunks):
     fake = FakeLLM([{"answer": "Store at 20° to 25°C.", "citations": ["C1"], "status": "answered"}])
     llm = CachedChat(fake, tmp_path / "cache.sqlite")

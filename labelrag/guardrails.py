@@ -3,8 +3,8 @@
 - scope: the question must name an indexed drug (otherwise there is no label to answer from);
 - citation: an answer must cite at least one excerpt, and every cited excerpt must come from a drug the question names;
 - numbers: every number in an answer must appear in the cited excerpts or in the question (and every number in a
-  refusal's explanation in the excerpts shown or the question). Only excerpt ids and list markers are skipped;
-  numbers inside square brackets count on both sides.
+  refusal's explanation in the excerpts shown or the question). Only excerpt ids and list markers numbered from 1
+  are skipped; numbers inside square brackets or parentheses count.
 
 A response that fails any check, or a reply that is not valid JSON, is turned into a refusal; the reasons are kept
 for the audit trail.
@@ -42,7 +42,31 @@ def citation_check(gen: Generation, question_drugs: list[str], chunk_drug: dict[
     return None
 
 
-_ENUM = re.compile(r"\(\d{1,2}\)|(?<![\w.])\d{1,2}\)")  # list markers such as "(1)" or "2)"
+_PAREN = re.compile(r"\((?P<full>\d{1,2})\)|(?<![\w.])(?P<half>\d{1,2})\)|[()]")
+
+
+def strip_list_markers(text: str) -> str:
+    """Blank out list markers: "(1) ... (2) ..." or "1) ... 2) ...", numbered consecutively from 1.
+
+    Any other number before a closing parenthesis is a claim and is kept, for example the 36 in "24 hours (range
+    18 to 36)" or the 40 in "the maximum dose (40)".
+    """
+    out: list[str] = []
+    pos = depth = 0
+    last = {"full": 0, "half": 0}  # last marker number seen in each style
+    for m in _PAREN.finditer(text):
+        style = m.lastgroup
+        if style is None:
+            depth = depth + 1 if m.group() == "(" else max(0, depth - 1)
+            continue
+        n = int(m.group(style))
+        if depth == 0 and n in (1, last[style] + 1):
+            last[style] = n
+            out += [text[pos:m.start()], " "]
+            pos = m.end()
+        elif style == "half":  # closes an open parenthesis, as in "(range 18 to 36)"
+            depth = max(0, depth - 1)
+    return "".join(out) + text[pos:]
 
 
 def unsupported_numbers(text: str, question: str, sources: list[str]) -> list[str]:
@@ -50,7 +74,7 @@ def unsupported_numbers(text: str, question: str, sources: list[str]) -> list[st
     allowed = claimed_numbers(question)
     for t in sources:
         allowed |= claimed_numbers(t)
-    return sorted(claimed_numbers(_ENUM.sub(" ", text)) - allowed, key=float)
+    return sorted(claimed_numbers(strip_list_markers(text)) - allowed, key=float)
 
 
 def number_check(gen: Generation, question: str, chunk_text: dict[str, str]) -> str | None:
